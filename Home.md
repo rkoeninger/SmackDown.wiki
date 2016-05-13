@@ -225,3 +225,158 @@ class Action extends Cause
 class Base extends Cause
 
 class Table extends Cause
+
+
+
+public static IEnumerable<A> Repeat<A>(params T[] vals)
+{
+	for (int i = 0; i < vals.length; ++i)
+		yield return vals[i % vals.length];
+}
+ 
+var cycle = Z.Repeat(1, 2, 3, 4)
+ 
+var additional = new Queue<int>();
+ 
+public int Next()
+{
+	if (additional.Empty.Not())
+		return additional.Take();
+ 
+	return cycle.Next();
+}
+
+Phases
+	TurnStart
+	BeforeBaseScore
+	DuringBaseScore
+	AfterBaseScore
+	TurnEnd
+	DrawCards
+	DiscardCards
+
+EventType
+	Passive/Ongoing (Inherent to the card/"Ongoing:")
+	TurnStartPhase
+	BeforeBaseScorePhase
+	AfterBaseScorePhase
+	TurnEndPhase
+	DrawCardsPhase
+	MinionPlayed
+	MinionDestroyed
+	MinionMoved
+	MinionReturned
+	ActionDestroyed
+	ActionPlayed
+
+EffectType
+	GainVP
+	DestroyAction
+	ReturnMinion
+	MoveMinion
+	DestroyMinion
+	DismissMinion (when attached base leaves play)
+	DismissAction (when attached base or minion leaves play)
+	PlaceMinionOnDrawBottom
+	PlaceCardFromDiscardToHand
+	SearchDeckForCardAndPlaceInHand
+	SearchDeckForCardAndPlay
+	DiscardCardFromHand
+	DiscardRandomCardFromHand
+	GrantPlayMinion
+	GrantPlayAction
+	AugmentMinionPower
+	AugmentBaseBreakpoint
+	SetNextTurn
+	MinionIsConsideredMicrobot
+	RevealCard
+	RevealPlaceInHand
+	RevealPlay
+	RevealDiscard
+	TakeMadnessCard
+	ReturnMadnessCard
+	DiscardMadnessCard
+	SwapBase
+
+InterruptType
+	PreventDestroy
+	PreventMove
+	PreventBounce
+	ReturnToHandInsteadOfDiscard
+
+
+
+
+
+Affect: "A card is affected if it is moved, returned, destroyed or has an action attached to it"
+
+All (most) effects get run by all other cards to see if they cancel or modify them somehow (Effect => Effect).
+
+Need log to keep track of things user has done this turn. Some things can't be done more than once (NinjaAcolyte, MicrobotFixer, WaterLily, AntarticBase) per turn. Also might help support undo and backtracking for AI.
+
+Minion/Action needs `canBePlayed` method which is run on all cards in Hand and DiscardPile to see what can be played (Spectre, TheyreComingToGetYou). Similar concept for specials. When the special would apply, the game needs to visit each card a ask if it can be played.
+
+Actions need some way to identify what they target (Action, Minion, Base, Table) and what they attach to (Minion, Base, None).
+
+When minion power or base breakpoint augments are applied, the positive ones need to all be applied first.
+
+Talents?
+
+Copycat?
+
+EscapeHatch - "Play on a base. Ongoing: When your minions here are destroyed, place them into your hand instead of the discard pile.", Clyde 2.0
+
+
+
+
+
+If PlayerX plays BearHug and PlayerY decides to destory their Brownie to resolve the effect of BearHug, does PlayerX have to discard 2 random cards?
+
+	The wording on BearHug states: Each other player destroys his or her minion with the least power (owner chooses in case of ties).
+	The wording on Incorporeal states: Play on one of your minions. Ongoing: This minion is not affected by other players' cards.
+
+	BearHug cannot destroy an Incorporeal Minion.
+
+	BearHug should have been worded: "Destroy the lowest power minion owned by each other player (other player chooses in case of a tie)".
+
+With ToothAndClawAndGuns, does the owner of ToothAndClawAndGuns count as the player who destroys it or the player who cause the owner of ToothAndClawAndGuns to destroy it?
+
+If Leprechaun would destroy a minion, does the user have a choice which gets resolved first, or does Leprechaun mandate the played minion's effect is resolved first? If I play NinjaMaster and destroy the Leprechaun (and Leprechaun had Upgrade), does the NinjaMaster still get destroyed?
+
+Does Leprechaun destroy minions played before or after modifiers are taken into account? For example if I play a War Raptor on a base that already has two other War Raptors on it and A Leprechaun is it destryoed? What about Microbot Alpha with 4 other minions in play or any 4 power minions played after a Howel or Swashbuckeling has been used?
+
+	After entering play. Since the minion power is checked after it enters play, any bonuses would take effect first. That would prevent the Leprechaun from destroying any minion that passes the check.
+
+What if you play Copycat on a base with Leprechaun and there is a WarBot in play?
+
+What about the Homeworld base ability and the War Raptor? The Homeworld states that when you play a minion on it you can play another minion of Power 2 or less. Is the Raptor a valid play, since before it's added to a base it's Power 2?
+
+	The order of effects is:
+	1) To play an extra minion check its power is correct. War Raptor = 2 Power
+	2) Any abilities on that minion trigger. War Raptor becomes 3 (or more) Power
+	3) Trigger any ongoing effects in play e.g Leprechaun or Flame Trap
+	So if, for example you had an action played on the base that said "All your minions here gain +2 Power" you could still play a 2 power minion there. Because it is 2 power when it is played.
+
+	Is that right?
+
+Does DreadGazebo prevent players from targeting DreadGazebo or just actions from having an effect is played on DreadGazebo?
+
+Can the extra action from Chronomage be played at any time later in the turn? Can the two extra actions from TimeLoop be played at any time later in the turn?
+
+Can I use Blossom with TheyreComingToGetYou to play 3 minions with the same name out of my discard? For instance, could I play 3 ZapBots out of my discard and they play 3 more minions power 2 or less, some of them out of my discard? Would HiddenNinja and TheyreComingToGetYou work?
+
+Infiltrate?????
+
+Hideout's (a Trickster card) text: "Play on a base. Ongoing: If another player's action would affect your minions here, destroy this card and the action does not affect your minions." Does the use of the plural mean that only actions that affect multiple minions receive the protection of the card? As an example, does it protect from Broadside (which affects "all of one player's minions", using the plural) but not Shanghai (which affects "another player's minion", using the singular)?
+
+	It means that is stops the next action that targets your one or more of you minions there.
+
+TimeLoop: Play 2 extra actions is mandatory. You play as many as you can up to two.
+
+	BUT: There is no way to verify that the player did not have another action in hand and decided not to play it. The card doesn't have the player reveal his/her hand. Most games will not give the players choices that encourage cheating. This card asks you to play a set number of a specific card type, from a hidden zone (your hand), without having to reveal it.
+
+Incorporeal makes something become intangible, and thus you can't Poison it.
+
+	But the card will stay attached?
+
+Can you re-use the ability of a TenaciousZ if it gets sent to the discard during your turn? (Specific wording) Play TZ from Discard, Play Sacrifice on TZ, Play TZ from Discard again.
